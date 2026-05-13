@@ -31,7 +31,8 @@ class ParticipantViewModel : ViewModel() {
     private val _joinState = MutableStateFlow<JoinSessionState>(JoinSessionState.Idle)
     val joinState: StateFlow<JoinSessionState> = _joinState.asStateFlow()
 
-    private var resolvedParticipantId: Long? = null
+    var resolvedParticipantId: Long? = null
+        private set
 
     fun loadJoinedSessions(email: String) {
         viewModelScope.launch {

@@ -61,6 +61,22 @@ data class JoinSessionBody(
     val userId: Long
 )
 
+// Ideas
+data class SubmitIdeaBody(
+    val content: String,
+    val contributorId: Long
+)
+
+data class IdeaDto(
+    val id: Long,
+    val content: String,
+    val sessionId: Long,
+    val sessionTitle: String,
+    val contributorId: Long,
+    val contributorName: String,
+    val createdAt: String
+)
+
 interface FlipflipApiService {
 
     // Auth
@@ -91,4 +107,16 @@ interface FlipflipApiService {
 
     @POST("api/v1/sessions/join")
     suspend fun joinSession(@Body body: JoinSessionBody): Response<SessionParticipantDto>
+
+    // Ideas
+    @POST("api/v1/sessions/{sessionId}/ideas")
+    suspend fun submitIdea(
+        @Path("sessionId") sessionId: Long,
+        @Body body: SubmitIdeaBody
+    ): Response<IdeaDto>
+
+    @GET("api/v1/sessions/{sessionId}/ideas")
+    suspend fun getIdeasForSession(
+        @Path("sessionId") sessionId: Long
+    ): Response<List<IdeaDto>>
 }

@@ -16,6 +16,8 @@ import sg.edu.nus.iss.ui.auth.RequestScreen
 import sg.edu.nus.iss.ui.auth.Role
 import sg.edu.nus.iss.ui.facilitator.BrainstormScreen
 import sg.edu.nus.iss.ui.facilitator.CreateSessionScreen
+import sg.edu.nus.iss.ui.facilitator.FacilitatorIdeaScreen
+import sg.edu.nus.iss.ui.participant.IdeaScreen
 import sg.edu.nus.iss.ui.participant.ParticipantScreen
 import sg.edu.nus.iss.ui.theme.FlipflipTheme
 
@@ -85,7 +87,29 @@ fun FlipflipApp() {
                     navController.navigate("request") {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onOpenSession = { sessionId, sessionTitle ->
+                    navController.navigate(
+                        "facilitator/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}"
+                    )
                 }
+            )
+        }
+
+        composable(
+            route = "facilitator/{email}/session/{sessionId}/ideas?title={title}",
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType },
+                navArgument("sessionId") { type = NavType.LongType },
+                navArgument("title") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { backStackEntry ->
+            val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
+            val sessionTitle = backStackEntry.arguments?.getString("title") ?: ""
+            FacilitatorIdeaScreen(
+                sessionId = sessionId,
+                sessionTitle = sessionTitle,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -112,7 +136,31 @@ fun FlipflipApp() {
                     navController.navigate("request") {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onOpenSession = { sessionId, sessionTitle ->
+                    navController.navigate(
+                        "participant/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}"
+                    )
                 }
+            )
+        }
+
+        composable(
+            route = "participant/{email}/session/{sessionId}/ideas?title={title}",
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType },
+                navArgument("sessionId") { type = NavType.LongType },
+                navArgument("title") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
+            val sessionTitle = backStackEntry.arguments?.getString("title") ?: ""
+            IdeaScreen(
+                email = email,
+                sessionId = sessionId,
+                sessionTitle = sessionTitle,
+                onBack = { navController.popBackStack() }
             )
         }
     }
