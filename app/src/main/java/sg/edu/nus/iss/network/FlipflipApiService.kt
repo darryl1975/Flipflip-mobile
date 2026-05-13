@@ -21,7 +21,7 @@ data class UserDto(
     val updatedAt: String
 )
 
-// Brainstorming
+// Brainstorming sessions
 data class BrainstormingSessionDto(
     val id: Long,
     val title: String,
@@ -42,6 +42,25 @@ data class CreateSessionBody(
     val facilitatorId: Long
 )
 
+// Session participants
+data class SessionParticipantDto(
+    val id: Long,
+    val sessionId: Long,
+    val sessionTitle: String,
+    val joinCode: String,
+    val sessionStartDate: String,
+    val sessionEndDate: String,
+    val participantId: Long,
+    val participantName: String,
+    val participantEmail: String,
+    val joinedAt: String
+)
+
+data class JoinSessionBody(
+    val joinCode: String,
+    val userId: Long
+)
+
 interface FlipflipApiService {
 
     // Auth
@@ -55,7 +74,7 @@ interface FlipflipApiService {
     @GET("api/v1/users/email/{email}")
     suspend fun getUserByEmail(@Path("email") email: String): Response<UserDto>
 
-    // Brainstorming
+    // Brainstorming — facilitator
     @GET("api/v1/brainstorming/facilitator/{facilitatorId}")
     suspend fun getSessionsByFacilitator(
         @Path("facilitatorId") facilitatorId: Long
@@ -63,4 +82,13 @@ interface FlipflipApiService {
 
     @POST("api/v1/brainstorming")
     suspend fun createSession(@Body body: CreateSessionBody): Response<BrainstormingSessionDto>
+
+    // Sessions — participant
+    @GET("api/v1/sessions/user/{userId}")
+    suspend fun getSessionsJoinedByUser(
+        @Path("userId") userId: Long
+    ): Response<List<SessionParticipantDto>>
+
+    @POST("api/v1/sessions/join")
+    suspend fun joinSession(@Body body: JoinSessionBody): Response<SessionParticipantDto>
 }

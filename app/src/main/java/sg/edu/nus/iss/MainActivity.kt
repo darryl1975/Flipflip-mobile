@@ -16,6 +16,7 @@ import sg.edu.nus.iss.ui.auth.RequestScreen
 import sg.edu.nus.iss.ui.auth.Role
 import sg.edu.nus.iss.ui.facilitator.BrainstormScreen
 import sg.edu.nus.iss.ui.facilitator.CreateSessionScreen
+import sg.edu.nus.iss.ui.participant.ParticipantScreen
 import sg.edu.nus.iss.ui.theme.FlipflipTheme
 
 class MainActivity : ComponentActivity() {
@@ -60,14 +61,16 @@ fun FlipflipApp() {
                             navController.navigate("facilitator/${Uri.encode(loggedInEmail)}/brainstorm") {
                                 popUpTo("request") { inclusive = true }
                             }
-                        Role.PARTICIPANT -> {
-                            // TODO: navigate to participant screen
-                        }
+                        Role.PARTICIPANT ->
+                            navController.navigate("participant/${Uri.encode(loggedInEmail)}") {
+                                popUpTo("request") { inclusive = true }
+                            }
                     }
                 }
             )
         }
 
+        // Facilitator routes
         composable(
             route = "facilitator/{email}/brainstorm",
             arguments = listOf(navArgument("email") { type = NavType.StringType })
@@ -94,6 +97,22 @@ fun FlipflipApp() {
             CreateSessionScreen(
                 email = email,
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Participant routes
+        composable(
+            route = "participant/{email}",
+            arguments = listOf(navArgument("email") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            ParticipantScreen(
+                email = email,
+                onLogout = {
+                    navController.navigate("request") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
     }
