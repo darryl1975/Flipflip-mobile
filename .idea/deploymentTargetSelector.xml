@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="flipflip">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-05-14T01:56:53.942978Z">
+        <DropdownSelection timestamp="2026-05-14T02:24:17.976707Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/Darryl/.android/avd/Pixel_9a.avd" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/Darryl/.android/avd/Pixel_10_Pro_XL.avd" />
             </handle>
           </Target>
         </DropdownSelection>

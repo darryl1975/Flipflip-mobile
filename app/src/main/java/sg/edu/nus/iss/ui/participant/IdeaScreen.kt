@@ -57,6 +57,7 @@ fun IdeaScreen(
     email: String,
     sessionId: Long,
     sessionTitle: String,
+    isActive: Boolean,
     onBack: () -> Unit
 ) {
     val viewModel: IdeaViewModel = viewModel()
@@ -121,14 +122,23 @@ fun IdeaScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            IdeaInputSection(
-                content = ideaContent,
-                onContentChange = { if (it.length <= 399) ideaContent = it },
-                isLoading = submitState is SubmitIdeaState.Loading,
-                onSubmit = { viewModel.submitIdea(email, sessionId, ideaContent.trim()) }
-            )
-
-            HorizontalDivider()
+            if (isActive) {
+                IdeaInputSection(
+                    content = ideaContent,
+                    onContentChange = { if (it.length <= 399) ideaContent = it },
+                    isLoading = submitState is SubmitIdeaState.Loading,
+                    onSubmit = { viewModel.submitIdea(email, sessionId, ideaContent.trim()) }
+                )
+                HorizontalDivider()
+            } else {
+                Text(
+                    text = "This session is closed. Ideas can no longer be submitted.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+                HorizontalDivider()
+            }
 
             Box(modifier = Modifier.weight(1f)) {
                 when (val state = ideasState) {

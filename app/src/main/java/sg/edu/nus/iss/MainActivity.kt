@@ -88,27 +88,30 @@ fun FlipflipApp() {
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onOpenSession = { sessionId, sessionTitle ->
+                onOpenSession = { sessionId, sessionTitle, isActive ->
                     navController.navigate(
-                        "facilitator/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}"
+                        "facilitator/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}&active=$isActive"
                     )
                 }
             )
         }
 
         composable(
-            route = "facilitator/{email}/session/{sessionId}/ideas?title={title}",
+            route = "facilitator/{email}/session/{sessionId}/ideas?title={title}&active={active}",
             arguments = listOf(
                 navArgument("email") { type = NavType.StringType },
                 navArgument("sessionId") { type = NavType.LongType },
-                navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                navArgument("active") { type = NavType.BoolType; defaultValue = false }
             )
         ) { backStackEntry ->
             val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
             val sessionTitle = backStackEntry.arguments?.getString("title") ?: ""
+            val isActive = backStackEntry.arguments?.getBoolean("active") ?: false
             FacilitatorIdeaScreen(
                 sessionId = sessionId,
                 sessionTitle = sessionTitle,
+                isActive = isActive,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -137,29 +140,32 @@ fun FlipflipApp() {
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onOpenSession = { sessionId, sessionTitle ->
+                onOpenSession = { sessionId, sessionTitle, isActive ->
                     navController.navigate(
-                        "participant/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}"
+                        "participant/${Uri.encode(email)}/session/$sessionId/ideas?title=${Uri.encode(sessionTitle)}&active=$isActive"
                     )
                 }
             )
         }
 
         composable(
-            route = "participant/{email}/session/{sessionId}/ideas?title={title}",
+            route = "participant/{email}/session/{sessionId}/ideas?title={title}&active={active}",
             arguments = listOf(
                 navArgument("email") { type = NavType.StringType },
                 navArgument("sessionId") { type = NavType.LongType },
-                navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                navArgument("active") { type = NavType.BoolType; defaultValue = false }
             )
         ) { backStackEntry ->
             val email = backStackEntry.arguments?.getString("email") ?: ""
             val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
             val sessionTitle = backStackEntry.arguments?.getString("title") ?: ""
+            val isActive = backStackEntry.arguments?.getBoolean("active") ?: false
             IdeaScreen(
                 email = email,
                 sessionId = sessionId,
                 sessionTitle = sessionTitle,
+                isActive = isActive,
                 onBack = { navController.popBackStack() }
             )
         }

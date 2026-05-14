@@ -68,7 +68,7 @@ private val displayFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
 fun ParticipantScreen(
     email: String,
     onLogout: () -> Unit,
-    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit = { _, _ -> }
+    onOpenSession: (sessionId: Long, sessionTitle: String, isActive: Boolean) -> Unit = { _, _, _ -> }
 ) {
     val activity = LocalContext.current as ComponentActivity
     val viewModel: ParticipantViewModel = viewModel(viewModelStoreOwner = activity)
@@ -287,7 +287,7 @@ private fun JoinSessionDialog(
 @Composable
 private fun JoinedSessionCard(
     session: SessionParticipantDto,
-    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit
+    onOpenSession: (sessionId: Long, sessionTitle: String, isActive: Boolean) -> Unit
 ) {
     val start = runCatching { LocalDateTime.parse(session.sessionStartDate) }.getOrNull()
     val end = runCatching { LocalDateTime.parse(session.sessionEndDate) }.getOrNull()
@@ -304,11 +304,7 @@ private fun JoinedSessionCard(
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (status == SessionStatus.ACTIVE) {
-                    Modifier.clickable { onOpenSession(session.sessionId, session.sessionTitle) }
-                } else Modifier
-            )
+            .clickable { onOpenSession(session.sessionId, session.sessionTitle, status == SessionStatus.ACTIVE) }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

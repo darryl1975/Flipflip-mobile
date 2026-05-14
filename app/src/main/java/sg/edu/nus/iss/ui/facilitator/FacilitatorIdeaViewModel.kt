@@ -29,27 +29,28 @@ class FacilitatorIdeaViewModel : ViewModel() {
     private var busJob: Job? = null
     private var currentSessionId: Long = -1L
 
-    // Called when the screen opens. Starts both periodic polling and IdeaBus observation.
-    fun startObserving(sessionId: Long) {
+    // Called when the screen opens.
+    // Active sessions: periodic polling + IdeaBus subscription for live updates.
+    // Inactive sessions: single fetch only — data is frozen, no need to poll.
+    fun startObserving(sessionId: Long, isActive: Boolean) {
         if (currentSessionId == sessionId && pollJob?.isActive == true) return
         currentSessionId = sessionId
         stopObserving()
 
-        // Periodic polling — catches updates from remote participants on other devices.
-        pollJob = viewModelScope.launch {
-            while (true) {
-                fetchIdeas(sessionId)
-                delay(POLL_INTERVAL_MS)
-            }
-        }
-
-        // IdeaBus subscription — immediate update when a participant on this device submits.
-        busJob = viewModelScope.launch {
-            IdeaBus.ideaSubmitted.collect { submittedSessionId ->
-                if (submittedSessionId == sessionId) {
+        if (isActive) {
+            pollJob = viewModelScope.launch {
+                while (true) {
                     fetchIdeas(sessionId)
+                    delay(POLL_INTERVAL_MS)
                 }
             }
+            busJob = viewModelScope.launch {
+                IdeaBus.ideaSubmitted.collect { submittedSessionId ->
+                    if (submittedSessionId == sessionId) fetchIdeas(sessionId)
+                }
+            }
+        } else {
+            pollJob = viewModelScope.launch { fetchIdeas(sessionId) }
         }
     }
 

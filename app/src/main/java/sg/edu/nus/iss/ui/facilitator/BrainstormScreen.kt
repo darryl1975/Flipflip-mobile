@@ -62,7 +62,7 @@ fun BrainstormScreen(
     email: String,
     onCreateSession: () -> Unit,
     onLogout: () -> Unit,
-    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit = { _, _ -> }
+    onOpenSession: (sessionId: Long, sessionTitle: String, isActive: Boolean) -> Unit = { _, _, _ -> }
 ) {
     val activity = LocalContext.current as ComponentActivity
     val viewModel: BrainstormViewModel = viewModel(viewModelStoreOwner = activity)
@@ -207,7 +207,7 @@ fun BrainstormScreen(
 @Composable
 private fun SessionCard(
     session: BrainstormingSessionDto,
-    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit
+    onOpenSession: (sessionId: Long, sessionTitle: String, isActive: Boolean) -> Unit
 ) {
     val start = runCatching { LocalDateTime.parse(session.startDate) }.getOrNull()
     val end = runCatching { LocalDateTime.parse(session.endDate) }.getOrNull()
@@ -223,11 +223,7 @@ private fun SessionCard(
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (status == SessionStatus.ACTIVE) {
-                    Modifier.clickable { onOpenSession(session.id, session.title) }
-                } else Modifier
-            )
+            .clickable { onOpenSession(session.id, session.title, status == SessionStatus.ACTIVE) }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

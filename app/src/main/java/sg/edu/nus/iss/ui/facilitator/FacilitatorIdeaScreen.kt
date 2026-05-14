@@ -45,15 +45,14 @@ private val ideaFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
 fun FacilitatorIdeaScreen(
     sessionId: Long,
     sessionTitle: String,
+    isActive: Boolean,
     onBack: () -> Unit
 ) {
     val viewModel: FacilitatorIdeaViewModel = viewModel()
     val ideasState by viewModel.ideasState.collectAsState()
 
-    // Start polling + IdeaBus observation when screen enters composition;
-    // stop when it leaves.
     DisposableEffect(sessionId) {
-        viewModel.startObserving(sessionId)
+        viewModel.startObserving(sessionId, isActive)
         onDispose { viewModel.stopObserving() }
     }
 
@@ -108,7 +107,7 @@ fun FacilitatorIdeaScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(Modifier.height(16.dp))
-                        Button(onClick = { viewModel.startObserving(sessionId) }) {
+                        Button(onClick = { viewModel.startObserving(sessionId, isActive) }) {
                             Text("Retry")
                         }
                     }
