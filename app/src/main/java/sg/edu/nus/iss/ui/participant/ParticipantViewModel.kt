@@ -3,12 +3,17 @@ package sg.edu.nus.iss.ui.participant
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import sg.edu.nus.iss.network.JoinSessionBody
 import sg.edu.nus.iss.network.RetrofitClient
 import sg.edu.nus.iss.network.SessionParticipantDto
+import sg.edu.nus.iss.ui.common.SessionFilter
+import java.time.LocalDateTime
 
 sealed interface JoinedSessionsState {
     data object Loading : JoinedSessionsState
@@ -26,12 +31,34 @@ sealed interface JoinSessionState {
 class ParticipantViewModel : ViewModel() {
 
     private val _sessionsState = MutableStateFlow<JoinedSessionsState>(JoinedSessionsState.Loading)
-    val sessionsState: StateFlow<JoinedSessionsState> = _sessionsState.asStateFlow()
 
     private val _joinState = MutableStateFlow<JoinSessionState>(JoinSessionState.Idle)
     val joinState: StateFlow<JoinSessionState> = _joinState.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _statusFilter = MutableStateFlow(SessionFilter.ALL)
+    val statusFilter: StateFlow<SessionFilter> = _statusFilter.asStateFlow()
+
+    val isFiltering: StateFlow<Boolean> = combine(_searchQuery, _statusFilter) { query, filter ->
+        query.isNotBlank() || filter != SessionFilter.ALL
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val sessionsState: StateFlow<JoinedSessionsState> = combine(
+        _sessionsState, _searchQuery, _statusFilter
+    ) { state, query, filter ->
+        if (state !is JoinedSessionsState.Success) return@combine state
+        JoinedSessionsState.Success(state.sessions.filter { session ->
+            matchesTitle(session.sessionTitle, query) &&
+                matchesFilter(session.sessionStartDate, session.sessionEndDate, filter)
+        })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JoinedSessionsState.Loading)
+
     private var resolvedParticipantId: Long? = null
+
+    fun setSearchQuery(query: String) { _searchQuery.value = query }
+    fun setStatusFilter(filter: SessionFilter) { _statusFilter.value = filter }
 
     fun loadJoinedSessions(email: String) {
         viewModelScope.launch {
@@ -85,6 +112,8 @@ class ParticipantViewModel : ViewModel() {
         resolvedParticipantId = null
         _sessionsState.value = JoinedSessionsState.Loading
         _joinState.value = JoinSessionState.Idle
+        _searchQuery.value = ""
+        _statusFilter.value = SessionFilter.ALL
     }
 
     private suspend fun resolveUserId(email: String): Long? {
@@ -97,6 +126,22 @@ class ParticipantViewModel : ViewModel() {
         } else {
             _sessionsState.value = JoinedSessionsState.Error("Could not resolve participant account.")
             null
+        }
+    }
+
+    private fun matchesTitle(title: String, query: String) =
+        query.isBlank() || title.contains(query, ignoreCase = true)
+
+    private fun matchesFilter(startDate: String, endDate: String, filter: SessionFilter): Boolean {
+        if (filter == SessionFilter.ALL) return true
+        val start = runCatching { LocalDateTime.parse(startDate) }.getOrNull() ?: return false
+        val end = runCatching { LocalDateTime.parse(endDate) }.getOrNull() ?: return false
+        val now = LocalDateTime.now()
+        return when (filter) {
+            SessionFilter.ACTIVE -> !now.isBefore(start) && !now.isAfter(end)
+            SessionFilter.UPCOMING -> now.isBefore(start)
+            SessionFilter.PAST -> now.isAfter(end)
+            SessionFilter.ALL -> true
         }
     }
 }

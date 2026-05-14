@@ -1,6 +1,8 @@
 package sg.edu.nus.iss.ui.facilitator
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -27,9 +31,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import sg.edu.nus.iss.network.BrainstormingSessionDto
+import sg.edu.nus.iss.ui.common.SessionFilter
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -69,6 +76,9 @@ fun BrainstormScreen(
 
     val sessionsState by viewModel.sessionsState.collectAsState()
     val createState by viewModel.createState.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val statusFilter by viewModel.statusFilter.collectAsState()
+    val isFiltering by viewModel.isFiltering.collectAsState()
 
     var showMenu by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -121,60 +131,85 @@ fun BrainstormScreen(
             )
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (val state = sessionsState) {
-                is SessionsUiState.Loading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
+            SearchFilterBar(
+                searchQuery = searchQuery,
+                onQueryChange = { viewModel.setSearchQuery(it) },
+                statusFilter = statusFilter,
+                onFilterChange = { viewModel.setStatusFilter(it) }
+            )
 
-                is SessionsUiState.Error -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Button(onClick = { viewModel.loadSessions(email) }) {
-                            Text("Retry")
-                        }
+            Box(modifier = Modifier.weight(1f)) {
+                when (val state = sessionsState) {
+                    is SessionsUiState.Loading -> {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                     }
-                }
 
-                is SessionsUiState.Success -> {
-                    if (state.sessions.isEmpty()) {
+                    is SessionsUiState.Error -> {
                         Column(
                             modifier = Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("No sessions yet", style = MaterialTheme.typography.titleMedium)
-                            Spacer(Modifier.height(4.dp))
                             Text(
-                                "Tap \"New Session\" to get started.",
+                                text = state.message,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.error
                             )
+                            Spacer(Modifier.height(16.dp))
+                            Button(onClick = { viewModel.loadSessions(email) }) {
+                                Text("Retry")
+                            }
                         }
-                    } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(
-                                start = 16.dp, end = 16.dp,
-                                top = 16.dp, bottom = 96.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(state.sessions, key = { it.id }) { session ->
-                                SessionCard(
-                                    session = session,
-                                    onOpenSession = onOpenSession
-                                )
+                    }
+
+                    is SessionsUiState.Success -> {
+                        if (state.sessions.isEmpty()) {
+                            Column(
+                                modifier = Modifier.align(Alignment.Center),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                if (isFiltering) {
+                                    Text(
+                                        "No matching sessions",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Try a different search or filter.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    Text(
+                                        "No sessions yet",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Tap \"New Session\" to get started.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(
+                                    start = 16.dp, end = 16.dp,
+                                    top = 8.dp, bottom = 96.dp
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(state.sessions, key = { it.id }) { session ->
+                                    SessionCard(
+                                        session = session,
+                                        onOpenSession = onOpenSession
+                                    )
+                                }
                             }
                         }
                     }
@@ -201,6 +236,49 @@ fun BrainstormScreen(
                 TextButton(onClick = { showLogoutDialog = false }) { Text("Cancel") }
             }
         )
+    }
+}
+
+@Composable
+private fun SearchFilterBar(
+    searchQuery: String,
+    onQueryChange: (String) -> Unit,
+    statusFilter: SessionFilter,
+    onFilterChange: (SessionFilter) -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onQueryChange,
+            placeholder = { Text("Search sessions...") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Clear search",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState())
+        ) {
+            SessionFilter.entries.forEach { filter ->
+                FilterChip(
+                    selected = statusFilter == filter,
+                    onClick = { onFilterChange(filter) },
+                    label = { Text(filter.label) }
+                )
+            }
+        }
     }
 }
 
