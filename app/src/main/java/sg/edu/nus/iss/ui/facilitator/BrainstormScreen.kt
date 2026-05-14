@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -60,7 +61,8 @@ private val displayFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
 fun BrainstormScreen(
     email: String,
     onCreateSession: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit = { _, _ -> }
 ) {
     val activity = LocalContext.current as ComponentActivity
     val viewModel: BrainstormViewModel = viewModel(viewModelStoreOwner = activity)
@@ -169,7 +171,10 @@ fun BrainstormScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(state.sessions, key = { it.id }) { session ->
-                                SessionCard(session = session)
+                                SessionCard(
+                                    session = session,
+                                    onOpenSession = onOpenSession
+                                )
                             }
                         }
                     }
@@ -200,7 +205,10 @@ fun BrainstormScreen(
 }
 
 @Composable
-private fun SessionCard(session: BrainstormingSessionDto) {
+private fun SessionCard(
+    session: BrainstormingSessionDto,
+    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit
+) {
     val start = runCatching { LocalDateTime.parse(session.startDate) }.getOrNull()
     val end = runCatching { LocalDateTime.parse(session.endDate) }.getOrNull()
     val now = LocalDateTime.now()
@@ -212,7 +220,15 @@ private fun SessionCard(session: BrainstormingSessionDto) {
         else -> SessionStatus.ACTIVE
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (status == SessionStatus.ACTIVE) {
+                    Modifier.clickable { onOpenSession(session.id, session.title) }
+                } else Modifier
+            )
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

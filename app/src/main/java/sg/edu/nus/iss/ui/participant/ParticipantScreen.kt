@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -66,7 +67,8 @@ private val displayFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")
 @Composable
 fun ParticipantScreen(
     email: String,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit = { _, _ -> }
 ) {
     val activity = LocalContext.current as ComponentActivity
     val viewModel: ParticipantViewModel = viewModel(viewModelStoreOwner = activity)
@@ -186,7 +188,10 @@ fun ParticipantScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(state.sessions, key = { it.id }) { session ->
-                                JoinedSessionCard(session = session)
+                                JoinedSessionCard(
+                                    session = session,
+                                    onOpenSession = onOpenSession
+                                )
                             }
                         }
                     }
@@ -280,7 +285,10 @@ private fun JoinSessionDialog(
 }
 
 @Composable
-private fun JoinedSessionCard(session: SessionParticipantDto) {
+private fun JoinedSessionCard(
+    session: SessionParticipantDto,
+    onOpenSession: (sessionId: Long, sessionTitle: String) -> Unit
+) {
     val start = runCatching { LocalDateTime.parse(session.sessionStartDate) }.getOrNull()
     val end = runCatching { LocalDateTime.parse(session.sessionEndDate) }.getOrNull()
     val joinedAt = runCatching { LocalDateTime.parse(session.joinedAt) }.getOrNull()
@@ -293,7 +301,15 @@ private fun JoinedSessionCard(session: SessionParticipantDto) {
         else -> SessionStatus.ACTIVE
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (status == SessionStatus.ACTIVE) {
+                    Modifier.clickable { onOpenSession(session.sessionId, session.sessionTitle) }
+                } else Modifier
+            )
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
